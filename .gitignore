@@ -1,0 +1,13 @@
+# Compiled binary
+gateway
+
+# Environment / secrets
+.env
+
+# Test & build artifacts
+*.test
+*.out
+coverage.out
+
+# OS / editor cruft
+.DS_Store

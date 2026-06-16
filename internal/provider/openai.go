@@ -35,7 +35,7 @@ func (o *OpenAIProvider) Name() string {
 }
 
 type openAIRequest struct {
-	Model    string          `json:"role"`
+	Model    string          `json:"model"`
 	Messages []openAIMessage `json:"messages"`
 }
 
