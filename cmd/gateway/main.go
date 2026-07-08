@@ -9,36 +9,34 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/MuzammilC/llm-gateway/internal/provider"
+	"github.com/MuzammilC/llm-gateway/internal/router"
 	"github.com/MuzammilC/llm-gateway/internal/server"
-
-
 )
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	if err := godotenv.Load(); err != nil {
-    	logger.Warn("no .env file found, relying on environment")
+		logger.Warn("no .env file found, relying on environment")
 	}
 
 	registry := provider.NewRegistry()
 
-	if key:= os.Getenv("OPENAI_API_KEY"); key != "" {
+	if key := os.Getenv("OPENAI_API_KEY"); key != "" {
 		registry.Register(provider.NewOpenAIProvider(key))
-		logger.Info("registered provider", "provider","openai")
+		logger.Info("registered provider", "provider", "openai")
 	}
 
 	if key := os.Getenv("ANTHROPIC_API_KEY"); key != "" {
 		registry.Register(provider.NewAnthropicProvider(key))
-		logger.Info("registered provider","provider","anthropic")
+		logger.Info("registered provider", "provider", "anthropic")
 	}
 
-	const defaultProvider = "openai"
-	p,ok := registry.Get(defaultProvider)
-	if !ok {
-		log.Fatalf("default provider %q not registered (is its API key set?)",defaultProvider)
-	}
+	router := router.NewSimpleRouter(registry)
+	handler := server.NewHandler(router, logger)
 
-	handler := server.NewHandler(p, logger)
+	if len(registry.All()) == 0 {
+		log.Fatalf("no providers registered")
+	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/chat/completions", handler.ChatCompletions)

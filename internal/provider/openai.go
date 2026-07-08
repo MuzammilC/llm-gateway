@@ -127,3 +127,7 @@ func (o *OpenAIProvider) Complete(ctx context.Context, req models.CompletionRequ
 		CreatedAt: time.Now(),
 	}, nil
 }
+
+func (o *OpenAIProvider) Models() []string {
+	return []string{"gpt-4o", "gpt-4o-mini", "gpt-4"}
+}

@@ -6,16 +6,16 @@ import (
 	"net/http"
 
 	"github.com/MuzammilC/llm-gateway/internal/models"
-	"github.com/MuzammilC/llm-gateway/internal/provider"
+	"github.com/MuzammilC/llm-gateway/internal/router"
 )
 
 type Handler struct {
-	provider provider.Provider
-	logger   *slog.Logger
+	router router.Router
+	logger *slog.Logger
 }
 
-func NewHandler(p provider.Provider, logger *slog.Logger) *Handler {
-	return &Handler{provider: p, logger: logger}
+func NewHandler(router router.Router, logger *slog.Logger) *Handler {
+	return &Handler{router: router, logger: logger}
 }
 
 func (h *Handler) ChatCompletions(w http.ResponseWriter, r *http.Request) {
@@ -36,13 +36,19 @@ func (h *Handler) ChatCompletions(w http.ResponseWriter, r *http.Request) {
 		"messages", len(req.Messages),
 	)
 
-	resp, err := h.provider.Complete(r.Context(), req)
+	p, err := h.router.Route(r.Context(), req)
 	if err != nil {
-		h.logger.Error("provider completion failed", "provider", h.provider.Name(), "error", err)
+		h.logger.Warn("no provider for model", "model", req.Model, "error", err)
+		http.Error(w, "no provider available for model", http.StatusBadRequest)
+		return
+	}
+
+	resp, err := p.Complete(r.Context(), req)
+	if err != nil {
+		h.logger.Error("provider completion failed", "provider", p.Name(), err)
 		http.Error(w, "upstream provider error", http.StatusBadGateway)
 		return
 	}
-	h.logger.Info("completion successfull", "provider", resp.Provider, "model", resp.Model, "total_tokens", resp.Usage.TotalTokens, "latency_ms", resp.Latency)
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(resp); err != nil {

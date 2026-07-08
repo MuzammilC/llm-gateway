@@ -163,3 +163,7 @@ func (a *AnthropicProvider) Complete(ctx context.Context, req models.CompletionR
 		CreatedAt: time.Now(),
 	}, nil
 }
+
+func (a *AnthropicProvider) Models() []string {
+	return []string{"claude-sonnet-4-6", "claude-haiku-4-5-20251001", "claude-opus-4-8"}
+}
